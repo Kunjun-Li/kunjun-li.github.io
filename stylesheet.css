@@ -100,6 +100,14 @@ h1 { margin: 0 0 18px; font-size: 32px; font-weight: 400; letter-spacing: -0.015
 .paper-actions { display: flex; flex-wrap: wrap; gap: 6px 15px; margin-top: 12px; font-size: 12px; font-weight: 650; }
 .paper-actions > a { text-decoration: none; }
 
+.post-list { margin: 0; padding: 0; list-style: none; }
+.post { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; padding: 4px 0 16px; }
+.post time { color: var(--muted); font-size: 12px; white-space: nowrap; padding-top: 3px; }
+.post h3 { margin: 0 0 4px; font-size: 18px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.35; }
+.post h3 a { color: var(--ink); text-decoration: none; }
+.post h3 a:hover { color: var(--blue); }
+.post p { margin: 0; max-width: 680px; color: var(--text); }
+
 .education-list { display: grid; }
 .education-item { display: grid; grid-template-columns: 84px 1fr; gap: 25px; align-items: center; padding: 21px 0; border-bottom: 0; }
 .education-item:first-child { padding-top: 0; }
@@ -129,6 +137,7 @@ h1 { margin: 0 0 18px; font-size: 32px; font-weight: 400; letter-spacing: -0.015
   .publication { grid-template-columns: 1fr; gap: 20px; }
   .paper-visual { width: min(100%, 320px); }
   .about-card { align-items: flex-start; flex-direction: column; }
+  .post { grid-template-columns: 1fr; gap: 2px; }
 }
 
 @media (max-width: 480px) {

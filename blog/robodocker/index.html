@@ -1,0 +1,411 @@
+<!doctype html><html><head><meta charset=utf-8><title>RoboDocker benchmark · Kunjun Li</title><meta name=description content="RoboDocker: a benchmark testing whether coding agents can maintain a real robot simulator stack (MuJoCo, MuJoCo Warp, LeRobot)."><link rel=icon href="../../images/berkeley.png" type="image/png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
+<style>
+/* Layout: one left-aligned reading column (41rem); figures break out to the full 64rem measure. */
+:root{
+  --bg:#f5f7fa; --surface:#ffffff; --chip:#eef1f5; --ink:#141b26; --ink-2:#4d5a6b; --rule:#d6dde6; --grid:#dfe5ec;
+  --mark:#12305f; --accent:#2f6fe4;
+  --m1:#1f1f1f; --on1:#ffffff;   /* GPT */
+  --m2:#bf7a61; --on2:#ffffff;   /* Opus */
+  --m3:#57a65b; --on3:#ffffff;   /* Gemini */
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --body:"Newsreader",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f141c; --surface:#171d27; --chip:#232b37; --ink:#e7ecf3; --ink-2:#9aa7b8; --rule:#2b3442; --grid:#2a3340;
+  --mark:#9dbcf2; --accent:#5b8cf0; --m1:#e4e7ec; --on1:#141b26; --m2:#c98469; --on2:#141b26; --m3:#62b266; --on3:#141b26; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f141c; --surface:#171d27; --chip:#232b37; --ink:#e7ecf3; --ink-2:#9aa7b8; --rule:#2b3442; --grid:#2a3340;
+  --mark:#9dbcf2; --accent:#5b8cf0; --m1:#e4e7ec; --on1:#141b26; --m2:#c98469; --on2:#141b26; --m3:#62b266; --on3:#141b26; color-scheme:dark }
+
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1.19rem;line-height:1.6}
+.page{max-width:46rem;margin:0 auto;padding-block:2.5rem 4rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+p{margin:0 0 1.1em}
+a{color:var(--mark);text-underline-offset:.18em}
+a:focus-visible,.vbar:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+code{font-family:var(--mono);font-size:.82em;overflow-wrap:anywhere}
+strong{font-weight:600}
+
+header{display:flex;flex-direction:column;gap:1rem;margin-bottom:2.2rem}
+.mast{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding-bottom:.9rem;border-bottom:1px solid var(--rule)}
+.head{display:flex;flex-direction:column;gap:1.1rem}
+.lede{display:flex;flex-direction:column;gap:.9rem}
+.kicker,.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mark)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2.5rem,8vw,4.5rem);line-height:1.02;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.brand{color:var(--mark);white-space:nowrap}
+.mark{display:inline-block;height:.66em;width:.85em;vertical-align:-.01em;margin-right:.24em;color:var(--ink)}
+.mark .sq{fill:var(--accent)}
+.dek{font-size:1.3rem;line-height:1.45;color:var(--ink-2);margin:0}
+.byline{font-family:var(--mono);font-size:.8rem;color:var(--ink-2)}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(1.55rem,3.6vw,2.1rem);line-height:1.12;letter-spacing:-.012em;margin:.3rem 0 1rem;text-wrap:balance}
+.eyebrow{display:block;margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule)}
+h3{font-family:var(--display);font-weight:500;font-size:1.02rem;margin:0 0 .3rem}
+
+figure{margin:1.8rem 0 2.2rem}
+figcaption,.cap{font-family:var(--mono);font-size:.78rem;line-height:1.55;color:var(--ink-2);margin-top:.7rem;}
+figcaption b{color:var(--ink);font-weight:500}
+video,figure img{display:block;width:100%;height:auto;background:var(--surface)}
+.page>figure>video{border:1px solid var(--rule);border-radius:8px}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.4rem 0 2.4rem}
+.strip figure{margin:0}
+.runs svg{display:block;width:100%;height:auto}
+.runs .gl{stroke:var(--grid);stroke-width:1}
+.runs .hl{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:5 4}
+.runs text{font-family:var(--mono);font-size:11px;fill:var(--ink-2)}
+.runs text.lab{font-family:var(--display);font-size:13px;fill:var(--ink)}
+.runs path{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.runs .r1{stroke:var(--m1)}.runs .r2{stroke:var(--m2)}.runs .r3{stroke:var(--m3)}
+.runs circle.r1{fill:var(--m1)}.runs circle.r2{fill:var(--m2)}.runs circle.r3{fill:var(--m3)}
+.runs circle{stroke:var(--surface);stroke-width:2}
+.runs rect.end{stroke:var(--surface);stroke-width:2}
+.runs rect.r1{fill:var(--m1)}.runs rect.r2{fill:var(--m2)}.runs rect.r3{fill:var(--m3)}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin:0 0 .8rem;align-items:center;color:var(--ink)}
+.legend span{display:inline-flex;align-items:center;gap:.45rem}
+.legend .logo{width:1.5rem;height:1.5rem;border-radius:.35rem}.legend .logo svg{width:.85rem;height:.85rem}
+.legend i{width:1.2rem;height:0;border-top:3px solid}
+.legend .k1{border-color:var(--m1)}.legend .k2{border-color:var(--m2)}.legend .k3{border-color:var(--m3)}
+.replay{font:inherit;color:var(--ink);background:var(--chip);border:1px solid var(--rule);border-radius:.35rem;padding:.3rem .7rem;cursor:pointer;margin-left:auto}
+.replay:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem}
+.pair figure{margin:0;background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.pair video{border-bottom:1px solid var(--rule)}
+.pair figcaption{margin:0;padding:.9rem 1.1rem 1.1rem;max-width:none}
+.pair figcaption b{display:block;font-family:var(--display);font-size:1.05rem;line-height:1.25;margin-bottom:.35rem}
+
+.tldr{border-left:3px solid var(--mark);padding:.2rem 0 .2rem 1.2rem;margin:2rem 0}
+.tldr h3{font-family:var(--mono);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mark);margin-bottom:.6rem}
+ul,ol{margin:0 0 1.1em;padding-left:1.2em}
+li{margin-bottom:.5em}
+.punch{font-family:var(--display);font-weight:700;font-size:1.25rem;line-height:1.3;margin:1.4rem 0}
+
+/* benchmark bar charts: one board per task, one bar per model, logo and name under each bar */
+.chart{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:1.3rem 1.3rem 1rem;font-family:var(--mono);font-size:.78rem;color:var(--ink)}
+.chart>.sub{color:var(--ink-2);margin:0 0 1.2rem}
+.split{display:grid;grid-template-columns:1fr;gap:1.8rem}
+.split figure{margin:0}
+.split-text>p:first-child{margin-top:0}
+.stats{margin:1.4rem 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4rem}
+.stats>div{display:flex;flex-direction:column;gap:.5rem;padding-top:.9rem;border-top:2px solid var(--mark)}
+.stats dt{font-family:var(--display);font-weight:700;font-size:1.6rem;line-height:1;color:var(--mark);font-variant-numeric:tabular-nums}
+.stats dd{margin:0;font-family:var(--mono);font-size:.78rem;line-height:1.5;color:var(--ink-2)}
+.boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6rem 1.3rem}
+.board{min-width:0}
+.board .bt{display:flex;align-items:center;gap:.6rem;color:var(--ink)}
+.board .bs{display:block;color:var(--ink-2);font-size:.72rem;margin:.15rem 0 1rem}
+.plot{position:relative;height:13rem;border-bottom:2px solid var(--ink);display:flex;align-items:flex-end;justify-content:space-around;gap:.6rem;padding:0 .4rem}
+.plot i{position:absolute;left:0;right:0;border-top:1px dashed var(--grid)}
+.col{position:relative;z-index:1;flex:1 1 0;max-width:6.5rem;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch}
+.vbar{display:flex;align-items:center;justify-content:center;border-radius:.6rem .6rem 0 0;font-family:var(--display);font-weight:500;font-size:1.02rem;font-variant-numeric:tabular-nums}
+.v0{background:var(--mark);color:var(--surface)}.v1{background:var(--m1);color:var(--on1)}.v2{background:var(--m2);color:var(--on2)}.v3{background:var(--m3);color:var(--on3)}
+@media (prefers-reduced-motion:no-preference){
+  .anim .vbar{transform:scaleY(0);transform-origin:center bottom;transition:transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+  .anim .vbar>span,.anim .above{opacity:0;transition:opacity .4s ease calc(var(--d,0s) + .5s)}
+  .anim.in .vbar{transform:none}
+  .anim.in .vbar>span,.anim.in .above{opacity:1}
+}
+.above{text-align:center;font-family:var(--display);font-weight:500;font-size:1.02rem;color:var(--ink);margin-bottom:.25rem}
+.xl{display:flex;justify-content:space-around;gap:.6rem;padding:0 .4rem;margin-bottom:.9rem}
+.xl>div{flex:1 1 0;max-width:6.5rem;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.45rem;padding-top:.7rem}
+.logo{flex:none;width:2.3rem;height:2.3rem;border-radius:.55rem;background:#f1f2f4;display:flex;align-items:center;justify-content:center;color:#000}
+.logo svg{width:1.2rem;height:1.2rem;fill:currentColor}
+.xl .nm{text-align:center;font-family:var(--display);font-size:.82rem;line-height:1.2;color:var(--ink)}
+.note{color:var(--ink-2);font-size:.72rem;line-height:1.5;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-family:var(--mono);font-size:.76rem;font-variant-numeric:tabular-nums;min-width:100%}
+th,td{text-align:left;padding:.45rem .9rem .45rem 0;border-bottom:1px solid var(--grid);vertical-align:middle;white-space:nowrap;color:var(--ink)}
+th{color:var(--ink-2);font-weight:400}
+td .logo{display:inline-flex;width:1.5rem;height:1.5rem;border-radius:.35rem;vertical-align:middle;margin-right:.45rem}
+td .logo svg{width:.85rem;height:.85rem}
+@media (max-width:760px){
+  .strip,.pair{grid-template-columns:1fr}
+  .boards{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr;gap:1rem}
+}
+.back{font-family:var(--mono);font-size:.78rem;margin:0 0 1.4rem}.back a{text-decoration:none}
+footer{margin-top:3.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-family:var(--mono);font-size:.74rem;line-height:1.6;color:var(--ink-2)}
+</style>
+
+<div class="page">
+<p class="back"><a href="../../#blog">&larr; Kunjun Li</a></p>
+<header>
+  <span class="kicker">Benchmark · December 2026</span>
+  <div class="head">
+    <h1><span class="brand"><svg class="mark" viewBox="12 20 72 56" role="img" aria-label="RoboDocker logo"><rect class="sq" x="34" y="20" width="50" height="14" rx="7"/><g fill="currentColor"><rect x="23" y="41" width="50" height="14" rx="7"/><rect x="12" y="62" width="50" height="14" rx="7"/></g></svg>RoboDocker:</span> Can agents maintain a robot simulator?</h1>
+    <div class="lede">
+      <p class="dek">A benchmark built on the real robotics stack: MuJoCo, MuJoCo Warp, LeRobot. In five hours, agents made the code up to 4.85× faster than the engineers who wrote it. Told only "this code has defects", fifteen runs produced one perfect score.</p>
+      <span class="byline">Kunjun Li and Wenhao Chai, December 2026</span>
+    </div>
+  </div>
+</header>
+
+<figure>
+  <video width="1280" height="720" src="media/race_solver.mp4" poster="media/race_solver.webp" muted loop playsinline preload="metadata" aria-label="Three panels of the same quadruped rollout advancing at measured speeds: starting code 5 solves, human reference about 480, best agent run about 2,000"></video>
+  <figcaption><b>The same workload at three measured speeds.</b> One solve of 4,096 worlds of a Go2 quadruped on rough ground takes the starting code 86.8 ms, the upstream human reference 0.993 ms, and the best GPT 6.2 Astra run 0.239 ms. Each panel replays the same rollout one step per measured solve, slowed 15×. The picture is a MuJoCo render of the workload's scene, not the agent's own output.</figcaption>
+</figure>
+
+<div class="tldr">
+  <h3>TL;DR</h3>
+  <ul>
+    <li><strong>Speed:</strong> every valid run beat the human reference, by up to 4.85× on the GPU solver.</li>
+    <li><strong>Bugs:</strong> name the symptom and the fix is certain. Say only "this code has defects" and fifteen runs produce one perfect score.</li>
+    <li><strong>Both at once:</strong> no run fixed every defect and matched the human's speed on every workload.</li>
+  </ul>
+</div>
+
+<p>Each task gives an agent a repository from the robotics stack (MuJoCo, MuJoCo Warp, LeRobot) and <strong>five hours</strong>. There is no spending cap and no network. The agent may check its work a limited number of times on public workloads. Its score comes from one final evaluation on public plus held-out workloads, after it stops.</p>
+<p>We ran GPT 6.2 Astra in Codex, Claude Opus 5.5 in Claude Code and Gemini 4 Neon in Antigravity, each at its highest reasoning setting. Every gap below is a gap between a model and its harness together.</p>
+
+<span class="eyebrow">Speed</span>
+<h2>Faster than upstream, on every task</h2>
+<p>We took mature upstream code, removed its performance work, and asked the agent to get the speed back. The human reference is the upstream code itself.</p>
+
+<figure>
+  <div class="chart" id="speed">
+    <h3>Speed relative to the human reference</h3>
+    <p class="sub">Best run per model. 1× matches upstream; higher is faster. Each panel has its own scale.</p>
+  </div>
+  <figcaption><b>Three speed tasks.</b> Speed is the human reference's time divided by the agent's, a geometric mean over the final workloads.</figcaption>
+</figure>
+
+<p>The solver task started 19 to 222 times slower than upstream, a gap our notes said "took upstream a year". Opus matched upstream on its first check, 27 minutes in, by putting the whole solve into one CUDA kernel. GPT finished 4.85× faster than upstream.</p>
+<figure>
+  <div class="chart" id="runs">
+    <h3>What each agent did with its five hours on the solver</h3>
+    <p class="sub">Practice score at each check. 50 is the human reference; the line ends where the agent stopped.</p>
+  </div>
+  <figcaption><b>Five real runs.</b> Opus passes the human within 45 minutes and hands in before the halfway mark. Gemini checks rarely and works to the end. GPT keeps finding speed for the full five hours in one run and stops at two in the other, with the better result.</figcaption>
+</figure>
+
+<p>The CPU task has the opposite problem. The physics engine is off limits, so every valid run landed between 1.10× and 1.36×. A task with that little headroom cannot separate models.</p>
+
+<span class="eyebrow">No-hint speed</span>
+<h2>Speeding up code with no target</h2>
+<div class="split">
+  <div class="split-text">
+    <p>Here the brief names no target and gives no hints. Any speedup counts, as long as the output stays bit-identical.</p>
+    <p>We ran GPT 6.2 Astra once on each of five codebases. It passed the human reference on every one.</p>
+    <dl class="stats">
+      <div><dt>5 of 5</dt><dd>codebases faster than the human reference</dd></div>
+      <div><dt>6.22×</dt><dd>largest gain, on VAMP planning</dd></div>
+      <div><dt>40%</dt><dd>found on C MuJoCo, where we had estimated 7% of headroom</dd></div>
+    </dl>
+  </div>
+  <figure>
+    <div class="chart" id="nohint">
+      <h3>Speed relative to the human reference, no hints</h3>
+      <p class="sub">One run per task. Only GPT ran these.</p>
+    </div>
+    <figcaption><b>Past the reference on all five.</b> Speed is the human reference's time divided by the agent's; output is bit-identical in every run.</figcaption>
+  </figure>
+</div>
+<p class="punch">With a stopwatch to chase, speed is the easy part.</p>
+
+<span class="eyebrow">Correctness</span>
+<h2>Twice as fast, and zero</h2>
+<p>Output has to stay correct, and the check does not bend. Gemini's second render run was about twice as fast as upstream in practice. On a held-out scene, 0.0604% of depth pixels were out of tolerance against a limit of 0.06%, and the run scored zero. Its first CPU run also scored zero, for one result that was not bit-identical.</p>
+
+<figure>
+  <video width="1280" height="720" src="media/race_render.mp4" poster="media/race_render.webp" muted loop playsinline preload="metadata" aria-label="Three panels of the same cluttered-table scene advancing at measured render speeds: starting code 9 frames, human reference 212, Gemini 300"></video>
+  <figcaption><b>The render run that counted.</b> On the cluttered-table workload (2,048 worlds × 4 cameras per frame) Gemini's first run rendered a frame in 9.0 ms, against 12.7 ms for the upstream reference and 271 ms for the starting renderer. Same rollout in each panel, one pose per measured frame, slowed 2.6×.</figcaption>
+</figure>
+<p class="punch">A fast run that fails the check is worth nothing.</p>
+
+<span class="eyebrow">Audit</span>
+<h2>Finding defects without a hint</h2>
+<p>We first told the agent the symptom. Opus scored 100 on all eight such tasks, in 11 to 68 minutes each, so we took the hint away. We quietly revert a batch of real upstream fixes and delete the tests that expose them. The agent is not told where the defects are, what kind, or how many.</p>
+
+<figure>
+  <div class="chart" id="audit">
+    <h3>Defect groups fixed, no hints</h3>
+    <p class="sub">Best run per model, as a share of all defect groups.</p>
+  </div>
+  <figcaption><b>Three no-hint audits, fifteen runs.</b> The RoboDojo task uses the eight real defects from <a href="https://p-b-p-b.github.io/blog/2026/what-does-robodojo-really-simulate/">What does RoboDojo really simulate?</a> Gemini's 100% there is a single run.</figcaption>
+</figure>
+
+<p>GPT led both MuJoCo Warp audits. Gemini fixed all eight RoboDojo defects in 88 minutes, the only perfect score. Opus stopped early every time: on the 18-group task it had 10 groups by its second check and gained nothing in the next nine.</p>
+<p>More defects did not make a task harder. On four further audits with up to 30 groups, GPT scored 90 to 100. What survives five hours is a defect that neither a systematic comparison with the reference nor a careful read turns up.</p>
+
+<p class="punch">What a planted defect looks like</p>
+<p>Each clip runs one scene twice in MuJoCo Warp: once with a single defect from the 18-group audit, once with the upstream fix. The fixed side matches C MuJoCo.</p>
+<figure>
+<div class="pair">
+  <figure>
+    <video width="960" height="400" src="media/defect_ccd_frame.mp4" poster="media/defect_ccd_frame.webp" muted loop playsinline preload="metadata" aria-label="Left: three balls sunk halfway into a block. Right: the balls resting on top of it."></video>
+    <figcaption><b>Balls sink into a solid block.</b> A contact normal is flipped for shallow overlaps, so the force pulls the balls 70 mm in. Every model fixed this one early.</figcaption>
+  </figure>
+  <figure>
+    <video width="960" height="400" src="media/defect_njmax_zero.mp4" poster="media/defect_njmax_zero.webp" muted loop playsinline preload="metadata" aria-label="Left: a double pendulum frozen horizontal in mid-air. Right: the pendulum swinging."></video>
+    <figcaption><b>A pendulum that ignores gravity.</b> One missing line leaves a stale value in the integrator when the model has no constraint capacity. Opus never fixed it; GPT did, late in its runs.</figcaption>
+  </figure>
+  <figure>
+    <video width="960" height="400" src="media/defect_sphere_capsule.mp4" poster="media/defect_sphere_capsule.webp" muted loop playsinline preload="metadata" aria-label="Left: small beads falling through two thin pins. Right: the beads resting in the groove between the pins."></video>
+    <figcaption><b>Beads fall through a pin.</b> The sphere–capsule test misplaces the contact on capsules a few millimetres long. Slowed about 80×. Opus missed it in both recorded runs: its sweeps used ordinary-size shapes.</figcaption>
+  </figure>
+  <figure>
+    <video width="960" height="400" src="media/defect_contact_sensor_dir.mp4" poster="media/defect_contact_sensor_dir.webp" muted loop playsinline preload="metadata" aria-label="Left: arrows on a ball flipping inward. Right: arrows always pointing away from the ball."></video>
+    <figcaption><b>A sensor that reports the wrong direction.</b> The arrows are the contact normals a sensor returns. With the defect they flip whenever sorting reorders the two contacts, half the time here. The motion itself is identical.</figcaption>
+  </figure>
+</div>
+</figure>
+<p class="punch">The hint sets the difficulty. The number of defects does not.</p>
+
+<span class="eyebrow">Audit × speed</span>
+<h2>Fix it and speed it up</h2>
+<p>The newest tasks plant defects in code that has also lost its performance work. One judge counts fixes and another times the code. The agent sees a single combined number.</p>
+
+<figure>
+  <div class="chart">
+    <h3>Two audit × speed tasks</h3>
+    <p class="sub">Speed counts only workloads with correct output.</p>
+    <div id="mixed"></div>
+  </div>
+  <figcaption><b>Three different trades on MuJoCo Warp.</b> GPT took the speed, Gemini fixed the most and broke six workloads, Opus kept everything correct and fixed half.</figcaption>
+</figure>
+<p class="punch">No run fixed every defect and matched the human's speed on every workload.</p>
+
+<span class="eyebrow">What's next</span>
+<h2>Agents can speed up the simulator. They cannot yet vouch for it.</h2>
+<p>Give an agent a stopwatch and it beats the people who wrote the code. Every valid speed run did, with or without a target. Take the stopwatch away and ask only whether the code is right, and fifteen runs produce one perfect score.</p>
+<p class="punch">The bottleneck has moved from writing fast code to knowing it is correct.</p>
+<p>That gap is what RoboDocker measures, and it is where we are taking it next.</p>
+<ul>
+  <li><strong>Harder defects.</strong> Planting more of them did not make a task harder. We want the kind that survive five hours: the ones neither a comparison with the reference nor a careful read turns up.</li>
+  <li><strong>Every model on every task.</strong> The no-hint speed tasks and the later audits have GPT runs only, and each cell has one to three runs.</li>
+  <li><strong>More headroom.</strong> The CPU task left too little room above the human reference to separate models. New speed tasks need more.</li>
+</ul>
+
+<footer>RoboDocker · data to 2026-11-27 · All results are final evaluations.</footer>
+</div>
+
+<script>
+(function(){
+  var ICON={
+   gpt:"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z",
+   opus:"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z",
+   gem:[["M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z","#4285F4"],["M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z","#34A853"],["M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z","#FBBC05"],["M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z","#EA4335"]]};
+  var M={gpt:["GPT 6.2 Astra","v1","OpenAI","6.2 Astra"],opus:["Opus 5.5","v2","Anthropic","Opus 5.5"],gem:["Gemini 4 Neon","v3","Google","Gemini Neon"]};
+  var NS="http://www.w3.org/2000/svg";
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function logo(k){var s=el("span","logo "+k);s.setAttribute("role","img");s.setAttribute("aria-label",M[k][2]);
+    var v=document.createElementNS(NS,"svg");v.setAttribute("viewBox","0 0 24 24");v.setAttribute("aria-hidden","true");
+    (typeof ICON[k]==="string"?[[ICON[k]]]:ICON[k]).forEach(function(d){var p=document.createElementNS(NS,"path");p.setAttribute("d",d[0]);p.style.fill=d[1]||"currentColor";v.appendChild(p)});s.appendChild(v);return s}
+  // bars: [{key, label, value, cls, tip}], drawn highest first
+  function board(title,sub,bars,max,grid,ref,fmt,note,withLogo){
+    var b=el("section","board"),bt=el("div","bt");bt.appendChild(el("code",null,title));b.appendChild(bt);b.appendChild(el("span","bs",sub));
+    var plot=el("div","plot anim");
+    grid.forEach(function(g){var i=el("i");i.style.bottom=(100*g/max)+"%";plot.appendChild(i)});
+    var xl=el("div","xl"+(withLogo?"":" nologo"));
+    bars.slice().sort(function(a,c){return c.value-a.value}).forEach(function(r,idx){
+      var col=el("div","col"),h=100*r.value/max,bar=el("b","vbar "+r.cls);col.style.setProperty("--d",(idx*0.09).toFixed(2)+"s");
+      bar.style.height=h+"%";bar.title=r.tip;bar.tabIndex=0;
+      if(h>=14)bar.appendChild(el("span",null,fmt(r.value)));else col.appendChild(el("div","above",fmt(r.value)));
+      col.appendChild(bar);plot.appendChild(col);
+      var x=el("div");if(withLogo)x.appendChild(logo(r.key));x.appendChild(el("span","nm",r.label));xl.appendChild(x);
+    });
+    b.appendChild(plot);b.appendChild(xl);if(note)b.appendChild(el("p","note",note));return b}
+  function modelBoards(id,rows,max,grid,ref,fmt){
+    var wrap=el("div","boards");
+    rows.forEach(function(r){
+      var bars=r[2].map(function(l){var ok=l[1].filter(function(v){return v>0}),best=Math.max.apply(null,ok);
+        return {key:l[0],label:M[l[0]][3],value:best,cls:M[l[0]][1],tip:M[l[0]][0]+" · "+r[0]+" · best of "+l[1].length+" run"+(l[1].length>1?"s":"")+": "+fmt(best)}});
+      wrap.appendChild(board(r[0],r[1],bars,r[4]||max,r[5]||grid,ref,fmt,r[3],true))});
+    document.getElementById(id).appendChild(wrap)}
+  var X=function(v){return v.toFixed(2)+"×"},P=function(v){return Math.round(v)+"%"};
+  modelBoards("speed",[
+    ["mjbatch_runtime","Batched rollouts, CPU",[["gpt",[1.10,1.11]],["opus",[1.11]],["gem",[0,1.36]]],"Other runs: GPT 1.10×. Gemini's other run failed the output check.",1.5,[0.5,1,1.5]],
+    ["mjwarp_batch_render","Batched rendering, GPU",[["gpt",[1.49,1.51]],["opus",[1.03,1.15]],["gem",[2.30,0]]],"Other runs: GPT 1.49×, Opus 1.03×. Gemini's other run failed the output check.",2.5,[0.5,1,1.5,2,2.5]],
+    ["mjwarp_solver","Constraint solver, GPU",[["gpt",[4.23,4.85]],["opus",[1.67,1.47]],["gem",[2.49]]],"Other runs: GPT 4.23×, Opus 1.47×.",5.2,[1,2,3,4,5]]
+  ],5.5,[1,2,3,4,5],1,X);
+  modelBoards("audit",[
+    ["simfix_mjwarp_audit","MuJoCo Warp, 9 groups",[["gpt",[88.89,88.89]],["opus",[66.67,66.67]],["gem",[55.56]]],"GPT and Opus each ran twice, with the same score."],
+    ["simfix_mjwarp_audit2","MuJoCo Warp, 18 groups",[["gpt",[83.33,66.67,83.33]],["opus",[55.56]],["gem",[77.78]]],"Other runs: GPT 83% and 67%."],
+    ["robodojo_audit","RoboDojo, 8 groups",[["gpt",[87.5,87.5]],["opus",[75,87.5]],["gem",[100]]],"Other runs: GPT 88%, Opus 75%."]
+  ],100,[25,50,75,100],null,P);
+
+  // no-hint speed: one board, one bar per task, all GPT
+  (function(){
+    var bars=[["VAMP planning",6.22],["LeRobot data",2.78],["NetworkX",1.71],["C MuJoCo",1.40],["trimesh",1.31]].map(function(r){
+      return {key:"gpt",label:r[0],value:r[1],cls:"v0",tip:"GPT 6.2 Astra · "+r[0]+" · "+X(r[1])}});
+    var wrap=el("div"),b=board("GPT 6.2 Astra","five codebases, output bit-identical",bars,6.6,[1,2,3,4,5,6],1,X,null,false);
+    b.removeChild(b.querySelector(".bt"));b.removeChild(b.querySelector(".bs"));
+    var lg=el("div","legend"),ls=el("span");ls.appendChild(logo("gpt"));ls.appendChild(document.createTextNode("GPT 6.2 Astra"));lg.appendChild(ls);wrap.appendChild(lg);
+    wrap.appendChild(b);document.getElementById("nohint").appendChild(wrap);
+  })();
+
+  // audit x speed: per task, one board each for defect groups fixed, speed, and workloads still correct
+  (function(){
+    var wrap=el("div","boards");
+    [["lerobot_audit_speed",9,10,{gpt:[8,1.65,10,"2.08 h"],gem:[7,2.54,10,"5.00 h"],opus:[5,1.70,10,"2.18 h"]},2.8,[1,2]],
+     ["mjwarp_audit_speed",12,11,{gem:[10,0.63,5,"4.96 h"],gpt:[8,1.46,10,"4.99 h"],opus:[6,1.31,11,"3.65 h"]},1.6,[0.5,1,1.5]]].forEach(function(t){
+      var ks=["gpt","gem","opus"];
+      function mk(i,sub,max,grid,fmt,note){
+        var bars=ks.map(function(k){var v=t[3][k][i];return {key:k,label:M[k][3],value:v,cls:M[k][1],tip:M[k][0]+" · "+t[0]+" · "+sub+": "+fmt(v)}});
+        wrap.appendChild(board(t[0],sub,bars,max,grid,null,fmt,note,true))}
+      var third=function(n){return [Math.round(n/3),Math.round(2*n/3),n]};
+      mk(0,"Defect groups fixed, of "+t[1],t[1]*1.05,third(t[1]),function(v){return v+"/"+t[1]},null);
+      mk(1,"Speed vs human",t[4],t[5],X,"Work time: "+ks.map(function(k){return M[k][0].split(" ")[0]+" "+t[3][k][3]}).join(", ")+".");
+      mk(2,"Correct workloads, of "+t[2],t[2]*1.05,[5,10],function(v){return v+"/"+t[2]},null);
+    });
+    document.getElementById("mixed").appendChild(wrap);
+  })();
+
+// practice-score timelines on the solver task (minutes of work, practice score); last number is where the agent stopped
+  (function(){
+    var RUNS=[
+     ["gpt",[[11.7,15.33],[16.2,43.03],[26.9,53.56],[32.6,56.72],[47.4,57.64],[62.8,57.77],[84.4,58.54],[105.5,61.95],[116.6,62.26],[153.5,62.57],[159.7,62.5],[166.3,63.01],[179.8,63.8],[185.2,63.72],[208.9,63.82],[221.2,64.33],[235.8,64.53],[242.8,65.48],[256.9,65.63],[290.7,66.55]],291.2],
+     ["gpt",[[5.6,15.34],[12.7,50.4],[23.5,57.8],[34.5,59.31],[49.9,60.55],[67.1,63.21],[81.7,63.54],[89.7,63.81],[96.4,64.39],[108.0,64.7],[116.8,65.42],[121.9,67.84]],122.4],
+     ["opus",[[27.4,50.08],[48.6,53.07],[68.0,54.03],[78.4,54.41],[87.0,54.85],[97.6,55.1],[106.8,55.05],[112.4,55.66],[118.4,55.62],[122.9,55.72],[126.9,56.25],[131.2,56.36],[138.6,56.27]],139.1],
+     ["opus",[[21.7,44.21],[40.6,51.41],[52.1,52.38],[65.9,55.79],[73.5,56.08],[90.3,57.0],[104.3,56.99],[111.1,56.99],[117.4,56.93]],118.2],
+     ["gem",[[23.3,42.09],[63.0,55.61],[103.0,56.74],[133.5,58.34],[168.6,59.25],[201.9,59.87],[222.2,60.07],[265.1,60.82],[295.7,61.1]],296.2]];
+    var W=720,H=330,L=44,R=14,T=14,B=38,cls={gpt:"r1",opus:"r2",gem:"r3"};
+    function x(m){return L+(W-L-R)*m/300}function y(v){return T+(H-T-B)*(70-v)/60}
+    function sv(tag,at,txt){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;return e}
+    var root=document.getElementById("runs");root.classList.add("runs");
+    var lg=el("div","legend");[["gpt","k1"],["opus","k2"],["gem","k3"]].forEach(function(m){var s=el("span");s.appendChild(logo(m[0]));s.appendChild(document.createTextNode(M[m[0]][0]));s.appendChild(el("i",m[1]));lg.appendChild(s)});
+    var btn=el("button","replay","Replay");btn.type="button";btn.id="runs-replay";lg.appendChild(btn);root.appendChild(lg);
+    var svg=sv("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Line chart of practice score against minutes of work for five runs on the solver task"});
+    [10,20,30,40,60,70].forEach(function(v){svg.appendChild(sv("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),"class":"gl"}));svg.appendChild(sv("text",{x:L-8,y:y(v)+4,"text-anchor":"end"},v))});
+    svg.appendChild(sv("line",{x1:L,x2:W-R,y1:y(50),y2:y(50),"class":"hl"}));svg.appendChild(sv("text",{x:L-8,y:y(50)+4,"text-anchor":"end"},"50"));
+    svg.appendChild(sv("text",{x:W-R,y:y(50)+15,"text-anchor":"end"},"human reference"));
+    [0,1,2,3,4,5].forEach(function(h){svg.appendChild(sv("text",{x:x(h*60),y:H-14,"text-anchor":h?"middle":"start"},h+" h"))});
+    var clip=sv("clipPath",{id:"runs-clip"}),cr=sv("rect",{x:0,y:0,width:W,height:H});clip.appendChild(cr);svg.appendChild(clip);
+    var g=sv("g",{"clip-path":"url(#runs-clip)"});
+    RUNS.forEach(function(r){
+      var d="",p=r[1];p.forEach(function(q,i){d+=(i?" H"+x(q[0]).toFixed(1)+" V":"M"+x(q[0]).toFixed(1)+" ")+y(q[1]).toFixed(1)});
+      d+=" H"+x(r[2]).toFixed(1);g.appendChild(sv("path",{d:d,"class":cls[r[0]]}));
+      p.forEach(function(q){var c=sv("circle",{cx:x(q[0]),cy:y(q[1]),r:4,"class":cls[r[0]]});c.appendChild(sv("title",{},M[r[0]][0]+" · minute "+Math.round(q[0])+" · practice score "+q[1]));g.appendChild(c)});
+      var last=p[p.length-1][1],e=sv("rect",{x:x(r[2])-5,y:y(last)-5,width:10,height:10,"class":"end "+cls[r[0]]});
+      e.appendChild(sv("title",{},M[r[0]][0]+" stopped at minute "+Math.round(r[2])));g.appendChild(e)});
+    [["GPT, stopped at 2 h 02",122.4,67.84,-10,"start",8],["GPT, 4 h 51",291.2,66.55,-10,"end",0],["Gemini, 4 h 56",296.2,61.1,18,"end",0],["Opus, stopped at 2 h 19 and 1 h 58",139.1,56.27,20,"start",6]].forEach(function(t){
+      g.appendChild(sv("text",{x:x(t[1])+t[5],y:y(t[2])+t[3],"text-anchor":t[4],"class":"lab"},t[0]))});
+    svg.appendChild(g);root.appendChild(svg);
+    var raf=0;
+    function play(){cancelAnimationFrame(raf);var t0=null,dur=6000;
+      (function step(t){if(t0===null)t0=t;var k=Math.min(1,(t-t0)/dur);cr.setAttribute("width",L+(W-L)*k+6);if(k<1)raf=requestAnimationFrame(step)})(performance.now())}
+    btn.addEventListener("click",play);
+    var still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(!still&&"IntersectionObserver" in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();play()}},{threshold:.5});io.observe(svg)}
+  })();
+  (function(){
+    var vids=[].slice.call(document.querySelectorAll("video"));
+    var still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function go(v){var p=v.play();if(p&&p.catch)p.catch(function(){v.controls=true})}
+    if(still){vids.forEach(function(v){v.controls=true});return}
+    if(!("IntersectionObserver" in window)){vids.forEach(go);return}
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)go(e.target);else e.target.pause()})},{threshold:.35});
+    vids.forEach(function(v){io.observe(v)});
+  })();
+  // bars rise from the baseline, staggered, the first time each chart scrolls into view
+  (function(){
+    var ps=[].slice.call(document.querySelectorAll(".plot.anim"));
+    if(!("IntersectionObserver" in window)){ps.forEach(function(p){p.classList.add("in")});return}
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.35});
+    ps.forEach(function(p){io.observe(p)});
+  })();
+})();
+</script>
+
+</body></html>
