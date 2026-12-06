@@ -1,0 +1,251 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>One-Bit Wonder · Kunjun Li</title><meta name="description" content="The H100 has a 1-bit tensor core that almost nobody uses. One-Bit Wonder turns it into an exact binary-similarity engine: about 5 trillion comparisons per second on one GPU."><link rel="icon" href="../../images/berkeley.png" type="image/png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
+<style>
+:root{color-scheme:light;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+:root{
+  --bg:#f5f7fa; --surface:#ffffff; --chip:#eef1f5; --ink:#141b26; --ink-2:#4d5a6b; --rule:#d6dde6; --grid:#dfe5ec;
+  --mark:#12305f; --accent:#1f9d55; --base:#8a96a6;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --body:"Newsreader",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#0f141c; --surface:#171d27; --chip:#232b37; --ink:#e7ecf3; --ink-2:#9aa7b8; --rule:#2b3442; --grid:#2a3340;
+  --mark:#9dbcf2; --accent:#6fe08f; --base:#6b7889; color-scheme:dark } }
+
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1.19rem;line-height:1.6}
+img{max-width:100%}
+.page{max-width:46rem;margin:0 auto;padding-block:2.5rem 4rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+p{margin:0 0 1.1em}
+a{color:var(--mark);text-underline-offset:.18em}
+a:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+code{font-family:var(--mono);font-size:.82em;overflow-wrap:anywhere}
+strong{font-weight:600}
+ul,ol{margin:0 0 1.1em;padding-left:1.2em}
+li{margin-bottom:.5em}
+
+header{display:flex;flex-direction:column;gap:1rem;margin-bottom:2.2rem}
+.head{display:flex;flex-direction:column;gap:1.1rem}
+.kicker,.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mark)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2.5rem,8vw,4.5rem);line-height:1.02;letter-spacing:-.03em;margin:0;text-wrap:balance}
+h1 .bit{color:var(--accent)}
+.dek{font-size:1.3rem;line-height:1.45;color:var(--ink-2);margin:0}
+.byline{font-family:var(--mono);font-size:.8rem;color:var(--ink-2)}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(1.55rem,3.6vw,2.1rem);line-height:1.12;letter-spacing:-.012em;margin:.3rem 0 1rem;text-wrap:balance}
+.eyebrow{display:block;margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule)}
+h3{font-family:var(--display);font-weight:500;font-size:1.02rem;margin:0 0 .3rem}
+.back{font-family:var(--mono);font-size:.78rem;margin:0 0 1.4rem}.back a{text-decoration:none}
+
+figure{margin:1.8rem 0 2.2rem}
+figcaption{font-family:var(--mono);font-size:.78rem;line-height:1.55;color:var(--ink-2);margin-top:.7rem}
+figcaption b{color:var(--ink);font-weight:500}
+video,figure img{display:block;width:100%;height:auto;background:var(--surface)}
+figure>video,figure>img{border:1px solid var(--rule);border-radius:8px}
+figure>img{background:#fff}
+
+.tldr{border-left:3px solid var(--mark);padding:.2rem 0 .2rem 1.2rem;margin:2rem 0}
+.tldr h3{font-family:var(--mono);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mark);margin-bottom:.6rem}
+.punch{font-family:var(--display);font-weight:700;font-size:1.25rem;line-height:1.3;margin:1.4rem 0}
+pre{font-family:var(--mono);font-size:.8rem;line-height:1.55;background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:.9rem 1.1rem;overflow-x:auto;margin:0 0 1.2em}
+
+.stats{margin:1.6rem 0 2rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4rem}
+.stats>div{display:flex;flex-direction:column;gap:.5rem;padding-top:.9rem;border-top:2px solid var(--mark)}
+.stats dt{font-family:var(--display);font-weight:700;font-size:1.6rem;line-height:1;color:var(--mark);font-variant-numeric:tabular-nums}
+.stats dd{margin:0;font-family:var(--mono);font-size:.78rem;line-height:1.5;color:var(--ink-2)}
+
+/* horizontal comparison bars: one row per opponent, baseline = 1 */
+.chart{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:1.3rem 1.3rem 1rem;font-family:var(--mono);font-size:.78rem;color:var(--ink)}
+.chart h3{font-family:var(--display);font-weight:700;font-size:1.05rem;margin:0 0 .2rem}
+.chart>.sub{color:var(--ink-2);margin:0 0 1.2rem}
+.hb{display:grid;grid-template-columns:minmax(9rem,15rem) 1fr;gap:.55rem 1rem;align-items:center}
+.hb .lab{line-height:1.35}
+.hb .lab small{display:block;color:var(--ink-2);font-size:.72rem}
+.hb .track{position:relative;height:1.7rem;background:var(--chip);border-radius:.3rem;overflow:hidden}
+.hb .bar{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:.3rem;min-width:2px}
+.hb .bar.b{background:var(--base)}
+.hb .val{position:absolute;right:.5rem;top:50%;transform:translateY(-50%);font-family:var(--display);font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.note{color:var(--ink-2);font-size:.72rem;line-height:1.5;margin:1rem 0 0}
+
+.scroll{overflow-x:auto;margin:0 0 1.4em}
+table{border-collapse:collapse;font-family:var(--mono);font-size:.76rem;font-variant-numeric:tabular-nums;min-width:100%}
+th,td{text-align:left;padding:.5rem .9rem .5rem 0;border-bottom:1px solid var(--grid);vertical-align:top;color:var(--ink)}
+th{color:var(--ink-2);font-weight:400;white-space:nowrap}
+td.n{white-space:nowrap}
+td b{font-weight:500;color:var(--accent)}
+@media (max-width:760px){ .stats{grid-template-columns:1fr;gap:1rem} .hb{grid-template-columns:1fr} }
+footer{margin-top:3.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-family:var(--mono);font-size:.74rem;line-height:1.6;color:var(--ink-2)}
+</style></head><body>
+
+<div class="page">
+<p class="back"><a href="../../#blog">&larr; Kunjun Li</a></p>
+<header>
+  <span class="kicker">Project · December 2026</span>
+  <div class="head">
+    <h1>One-<span class="bit">Bit</span> Wonder</h1>
+    <p class="dek">Every H100 has a 1-bit tensor core that almost nobody has ever called. It does one thing. I built an exact similarity engine on it that compares about five trillion bit vectors per second on one GPU.</p>
+    <span class="byline">Kunjun Li, December 2026 · <a href="https://github.com/StargazerX0/onebit-wonder">code on GitHub</a></span>
+  </div>
+</header>
+
+<figure>
+  <video width="1280" height="720" src="media/onebit_wonder.mp4" poster="media/onebit_wonder_poster.jpg" muted loop playsinline controls preload="metadata" aria-label="A video that pulls out from a wall of real photographs to reveal that they form a moving animation, followed by side-by-side races between the 1-bit tensor core and baselines on five tasks"></video>
+  <figcaption><b>The video is made of photographs.</b> Each frame is cut into 14,400 tiles, and every tile is replaced by its exact nearest neighbour among 100 million candidates (8.9 million real photos × 12 crops and flips). The races that follow replay measured rates. Unmute for the soundtrack, which was synthesised in code for this clip.</figcaption>
+</figure>
+
+<div class="tldr">
+  <h3>TL;DR</h3>
+  <ul>
+    <li><strong>The instruction:</strong> Hopper's <code>wgmma</code> accepts 1-bit operands and computes <code>popcount(a AND b)</code>. It is documented in the PTX manual, has no CUTLASS wrapper, and I could find only a handful of public uses.</li>
+    <li><strong>The speed:</strong> 7.7 × 10<sup>15</sup> bit operations per second at peak, 57× a tuned popcount loop on the same GPU's CUDA cores. As a complete search engine: 5.0–5.2 × 10<sup>12</sup> exact 1024-bit comparisons per second on one H100.</li>
+    <li><strong>What that buys:</strong> brute force at a scale where people normally reach for an index. 100 million molecules compared pairwise in 159 seconds; ColBERT over all 8.8 million MS MARCO passages with no index and float-level quality.</li>
+    <li><strong>What it does not buy:</strong> single queries, sparse data, anything that needs more than about seven 1-bit products per multiply. Those are in the post too.</li>
+  </ul>
+</div>
+
+<span class="eyebrow">The core</span>
+<h2>One instruction, buried in the PTX manual</h2>
+<p>The H100 is sold on its floating-point tensor cores. The same hardware also accepts operands of type <code>.b1</code>: matrices whose elements are single bits. For those, exactly one operation is defined:</p>
+<pre>wgmma.mma_async.sync.aligned.m64n128k256.s32.b1.b1.and.popc</pre>
+<p>It takes 64 rows and 128 columns of 256-bit vectors and leaves <code>popcount(row AND column)</code> for all 8,192 pairs in 32-bit accumulators. In the disassembly it shows up as <code>BGMMA.64x128x256.AND.POPC</code>. An older, smaller form (<code>mma.sync</code> with <code>m16n8k256</code>) has existed since Ampere. The XOR variant that Ampere also had is gone on Hopper, so AND is all there is.</p>
+<p>AND plus popcount is enough for similarity. Hamming distance is <code>|a| + |b| − 2·popcount(a AND b)</code>. Tanimoto is <code>c / (|a| + |b| − c)</code>, and a Tanimoto threshold turns into an integer inequality with no division. A ±1 dot product is <code>K − 2·Hamming</code>. Any problem that reduces to "which of these bit vectors are close to which of those" fits.</p>
+<p>I am not the first to call it. The <code>fp</code> crate in SpectralSequences/sseq uses 1-bit <code>wgmma</code> for matrix multiplication over F2, booltn uses it for Boolean matrix products, and NVIDIA's nvMolKit uses the older <code>mma.sync</code> form for Tanimoto. What I did not find is anyone using the <code>wgmma</code> form as a similarity engine with the output reduction fused in, or a public number for how fast it actually is.</p>
+
+<span class="eyebrow">Kill test</span>
+<h2>Is it actually fast?</h2>
+<p>Before writing anything substantial I measured three register-only loops on one H100, with no global-memory traffic, to get peak rates. The unit is a bit-MAC: one AND plus one accumulate.</p>
+
+<figure>
+  <div class="chart">
+    <h3>Peak rate, one H100</h3>
+    <p class="sub">10<sup>15</sup> bit-MAC per second. Register and shared-memory loops only; best of three.</p>
+    <div class="hb">
+      <div class="lab">1-bit <code>wgmma</code><small>m64n256k256</small></div><div class="track"><div class="bar" style="width:100%"></div><span class="val">7.69</span></div>
+      <div class="lab">1-bit <code>mma.sync</code><small>m16n8k256</small></div><div class="track"><div class="bar b" style="width:69.4%"></div><span class="val">5.34</span></div>
+      <div class="lab">INT8 <code>wgmma</code><small>bits expanded to bytes</small></div><div class="track"><div class="bar b" style="width:12.6%"></div><span class="val">0.97</span></div>
+      <div class="lab">CUDA cores<small><code>popc(a &amp; b)</code>, 64-bit words</small></div><div class="track"><div class="bar b" style="width:1.75%"></div><span class="val">0.13</span></div>
+    </div>
+    <p class="note">The <code>mma.sync</code> figure is 10,685 TOPs/s at two operations per bit-MAC, against 10,276 published for a GH200 (arXiv:2505.03269). I found no published number for the <code>wgmma</code> form to compare with.</p>
+  </div>
+</figure>
+
+<p>The 1-bit <code>wgmma</code> is 1.44× the older 1-bit instruction, 7.9× the INT8 tensor core and 57× the CUDA cores. That last ratio is the reason the rest of this exists: on this chip, the cheapest dot product by a wide margin is the 1-bit one.</p>
+
+<span class="eyebrow">The engine</span>
+<h2>Keeping the answer in registers</h2>
+<p>A peak rate in a register loop is easy to lose. Two things decide whether a real kernel keeps it.</p>
+<p><strong>Getting data in.</strong> The library is stored in the exact byte order the instruction reads from shared memory (a "core matrix" of eight 128-bit vector slices, bit 0 first), so a tile arrives with a single TMA bulk copy and needs no rearranging. A thread block keeps a few 128-vector library tiles resident and streams 64-vector query tiles past them. A 1024-bit comparison is four chained <code>wgmma</code> instructions.</p>
+<p><strong>Getting answers out.</strong> With vectors this short the matrix product is not the bottleneck; handling 8,192 results per tile is. Writing the M × N result to memory would throw the speed away, so the reduction happens in registers. Each thread takes the maximum of its 32 accumulators per row, about one CUDA-core operation per pair, and only rows that can beat the current bound are examined exactly. Sorting the library by popcount makes that bound tight. Top-1, top-k and threshold joins are all built this way.</p>
+<p>The result is checked for element-by-element equality with a CPU reference on random data, all-zero and all-one vectors, lengths that are not multiples of 256 and row counts that are not multiples of 64. These are integers, so there is no tolerance.</p>
+
+<dl class="stats">
+  <div><dt>5.2 × 10<sup>12</sup></dt><dd>exact 1024-bit comparisons per second with fused top-1, one H100: 5,632 queries against 10 million vectors in 11.3 ms</dd></div>
+  <div><dt>31–41×</dt><dd>over a tuned CUDA-core popcount kernel with the same fused reduction on the same GPU, identical results</dd></div>
+  <div><dt>~63×</dt><dd>over AVX-512 VPOPCNTDQ on 104 Sapphire Rapids cores (8.0 × 10<sup>10</sup> per second)</dd></div>
+</dl>
+
+<figure>
+  <img src="media/roofline.png" width="1350" height="900" alt="Roofline plot: measured engine throughput against the 1-bit tensor core peak and the HBM bandwidth limit, for different query batch sizes" loading="lazy">
+  <figcaption><b>Two ceilings.</b> With a large query batch the kernel runs at 94% of the tensor-core peak without a reduction and 68% with fused top-1. With a small batch the tensor core is idle and the limit is memory: the scan moves about 3 TB/s, which is what the H100's HBM can deliver.</figcaption>
+</figure>
+
+<p class="punch">The fused reduction costs 30% at 1024 bits and 55% at 256. The shorter the vectors, the more this is an output problem.</p>
+
+<span class="eyebrow">The demo</span>
+<h2>A video made of nine million photographs</h2>
+<p>The clip at the top is the engine doing nearest-neighbour search fast enough to be a video filter. Every gallery image is shrunk to 8 × 8 RGB, each channel is quantised to five levels, and each level is written in thermometer code (value <em>v</em> becomes <em>v</em> ones followed by zeros). That gives 960 bits, padded to 1024, with a useful property: the Hamming distance between two codes is exactly the L1 distance between the quantised pixels. A unit test checks this on 200,000 random cases. Each frame of the input is cut into tiles, the tiles are encoded the same way on the GPU, and one fused top-1 search returns the best gallery image for every tile.</p>
+<p>The gallery is Megalith-10M, public-domain Flickr photographs: 9.15 million downloaded, 8.95 million after the engine removed near-duplicates (more on that below). The 100-million version is those photos under 12 crops and flips, not 100 million different photos.</p>
+
+<div class="scroll"><table>
+  <tr><th>gallery</th><th>tiles / frame</th><th>GPUs</th><th>frame time</th><th>CUDA cores, same GPU</th></tr>
+  <tr><td class="n">10 million</td><td class="n">5,600</td><td class="n">1</td><td class="n"><b>11.1 ms</b> (90 fps)</td><td class="n">439 ms · 39× slower</td></tr>
+  <tr><td class="n">100 million</td><td class="n">5,600</td><td class="n">1</td><td class="n"><b>105 ms</b> (9.5 fps)</td><td class="n">4,421 ms · 42× slower</td></tr>
+  <tr><td class="n">100 million</td><td class="n">5,600</td><td class="n">8</td><td class="n"><b>14.3 ms</b> (70 fps)</td><td class="n">–</td></tr>
+  <tr><td class="n">10 million</td><td class="n">14,400</td><td class="n">1</td><td class="n"><b>36 fps</b></td><td class="n">0.9 fps · 41× slower</td></tr>
+</table></div>
+<p>Frame time covers frame upload, tile encoding on the GPU and the exact search. At all three gallery sizes the tensor-core result, the CUDA-core result and a CPU brute-force search pick the same image for every tile.</p>
+
+<span class="eyebrow">Other jobs</span>
+<h2>The same kernel, pointed elsewhere</h2>
+<p>The mosaic is the showpiece. These four are the same engine with a different reduction or a different encoding, each measured against the strongest opponent I had a number for. The opponents differ, so the ratios are not comparable with each other.</p>
+
+<figure>
+  <div class="chart">
+    <h3>Speed-up of the 1-bit engine on one H100</h3>
+    <p class="sub">Each row against the baseline named on the left. Bars are on a common linear scale.</p>
+    <div class="hb">
+      <div class="lab">Video mosaic<small>vs CUDA cores, same GPU</small></div><div class="track"><div class="bar" style="width:100%"></div><span class="val">41×</span></div>
+      <div class="lab">Molecule all-pairs, 1024 bit<small>vs CUDA cores, same GPU</small></div><div class="track"><div class="bar" style="width:87.8%"></div><span class="val">36×</span></div>
+      <div class="lab">ColBERT, 8.8M passages<small>vs FP16 tensor core, same GPU</small></div><div class="track"><div class="bar" style="width:39%"></div><span class="val">16×</span></div>
+      <div class="lab">Photo dedup, 256 bit<small>vs CUDA cores, same GPU</small></div><div class="track"><div class="bar" style="width:34.1%"></div><span class="val">14×</span></div>
+      <div class="lab">Embedding search, 10M<small>vs HNSW on 104 CPU threads</small></div><div class="track"><div class="bar" style="width:28.8%"></div><span class="val">12×</span></div>
+    </div>
+    <p class="note">The CUDA-core baseline for the two all-pairs rows is a benchmark on random codes of the same length, not a full run on the real data.</p>
+  </div>
+</figure>
+
+<h3>100 million molecules, every pair</h3>
+<p>The first 100 million PubChem compounds as 1024-bit ECFP4 fingerprints, joined against themselves at Tanimoto ≥ 0.9. That is 5.0 × 10<sup>15</sup> pairs, and every one is computed: no index, no pruning. It takes <strong>159 seconds on eight H100s</strong>, or 19.4 minutes on one, and finds 1.95 billion pairs. A million random pairs and a million reported hits were recomputed on the CPU with zero disagreements, and a one-million-molecule subset matches a full CPU join pair for pair. Eight GPUs give 7.3×, not 8×.</p>
+
+<h3>9 million photos, de-duplicated</h3>
+<p>A 256-bit perceptual hash per photo, then all 4.19 × 10<sup>13</sup> pairs by exact Hamming distance in <strong>6.1 seconds on one GPU</strong>. At a threshold of 40 bits that gives 153,542 duplicate groups. I drew 50 groups uniformly at random and looked at every one: all 50 were true near-duplicates, about half re-uploads or recolourings and the rest adjacent frames of a burst. This run is what cleaned the mosaic gallery.</p>
+<p>LSH is a serious competitor here. A multi-table bit-sampling LSH on 64 CPU threads reaches 92% recall in 2.4 seconds. It needs 128 tables and 8.7 seconds to reach 99.8%, which is where the exact scan pulls level. The engine's advantage is that it is exact, has no parameters and takes the same six seconds at any threshold, not that it wins at every operating point.</p>
+
+<h3>Embedding search with no index</h3>
+<p>Ten million 1024-dimensional Cohere embeddings of MS MARCO, binarised by sign. The engine returns the exact Hamming top-<em>k′</em> for each query and the original float vectors re-rank them. With <em>k′</em> = 500 that is <strong>98,587 queries per second at recall@10 = 0.993</strong> on one H100, end to end, in batches of 10,000. FAISS HNSW on 104 CPU threads does 8,370 at recall 0.990. Build time is 12 seconds of packing against 19 minutes for the graph.</p>
+
+<figure>
+  <img src="media/retrieval_qps_recall.png" width="1860" height="720" alt="Queries per second against recall at 10 for the 1-bit engine with float re-ranking and for HNSW, at one million and ten million vectors" loading="lazy">
+  <figcaption><b>Throughput against recall.</b> Left, 1 million vectors; right, 10 million. Recall is measured against exact float inner-product neighbours. Without re-ranking the binary codes alone reach only 0.56–0.61, so the re-rank is not optional.</figcaption>
+</figure>
+
+<p>This is batch throughput. For a single query the scan is limited by memory bandwidth and the tensor core has nothing to do; HNSW is the right tool there. Queries are held-out passages rather than real user queries, and I did not measure a GPU graph index such as CAGRA.</p>
+
+<h3>ColBERT over all of MS MARCO, exhaustively</h3>
+<p>Late-interaction models score a document as the sum, over query tokens, of the best-matching document token. Exact scoring is expensive enough that production systems prune with centroids. Here each ColBERTv2 token vector is reduced to 128 sign bits, stored as the bits followed by their complement so that one 256-bit <code>wgmma</code> yields <code>128 − Hamming</code> directly, and the max-over-tokens and sum-over-query are fused into the register reduction. All 8,841,823 passages (597 million tokens) fit in 20 GB.</p>
+<p>Binary scoring of the whole collection followed by a float re-rank of the top 100 gives <strong>MRR@10 = 0.3991</strong>, against 0.3993 for exhaustive float scoring and 0.397 in the ColBERTv2 paper, at <strong>510 queries per second on one H100</strong> and 2,485 on six. Exhaustive float MaxSim with a fused FP16 kernel on the same GPU manages 31.8. Binary scoring alone loses 1.9 points of MRR; the re-rank recovers all but 0.0002.</p>
+<p>The comparison that is missing is PLAID on the same machine. Published PLAID numbers are from different hardware and I have not finished my own run, so I am not claiming anything against it.</p>
+
+<span class="eyebrow">Limits</span>
+<h2>Everything it is bad at</h2>
+<p>I tried the two ideas that sounded most exciting and both failed.</p>
+<ul>
+  <li><strong>1-bit neural network layers.</strong> A BitNet-style ternary layer with 8-bit activations needs 16 one-bit products per multiply. Measured, it runs at 0.65× the speed of cuBLAS FP16 on the same GPU. Even with 1-bit activations it is only 1.2–1.5×. The rule of thumb that falls out: the 1-bit core is 7.9× the INT8 core, so anything that needs eight or more 1-bit products per multiply should just use INT8.</li>
+  <li><strong>Robotics.</strong> Exact matching of ORB descriptors against a whole map for relocalisation is 18–52× faster than CPU brute force, but a C++ bag-of-words lookup is faster still, and approximate matching gave the same place-recognition quality. Voxel collision checking is a matrix-vector product, which leaves the tensor core idle.</li>
+</ul>
+<p>And the standing limitations:</p>
+<ul>
+  <li><strong>It needs a real M × N problem.</strong> Below a few hundred queries per pass over the library, the bottleneck is HBM bandwidth and a good CUDA-core kernel does just as well.</li>
+  <li><strong>It does dense work.</strong> PubChem fingerprints have 45 of 1024 bits set on average and the engine gains nothing from that. Pruning CPU tools can skip work that it cannot.</li>
+  <li><strong>Indexes often win on speed.</strong> At high similarity thresholds and relaxed recall, LSH and graph indexes do orders of magnitude less work.</li>
+  <li><strong>AND only, 256-bit granularity.</strong> Vectors are zero-padded to a multiple of 256 bits; much shorter ones waste most of the work.</li>
+  <li><strong>One hardware generation.</strong> The <code>wgmma</code> form exists only on Hopper. A100 has the slower <code>mma.sync</code> form. The PTX manual lists no 1-bit kind for Blackwell's <code>tcgen05</code>; I have not checked that on hardware.</li>
+</ul>
+<p class="punch">Where it works, it works because the problem is exact, batched and dense. That turns out to cover search, joins and de-duplication, and not much of what "1-bit AI" usually means.</p>
+
+<span class="eyebrow">Code</span>
+<h2>Try it</h2>
+<p>The repository has the kernel, the correctness tests, the benchmarks and baselines, the five applications with a synthetic-data quick run for each, the three failed experiments, and the raw measurement files behind every number here.</p>
+<pre>git clone https://github.com/StargazerX0/onebit-wonder.git &amp;&amp; cd onebit-wonder
+make -j &amp;&amp; make test
+build/bench_engine 5632 10000000 1024 all 1 2 1</pre>
+<p>It needs an H100 (any <code>sm_90a</code> GPU), CUDA 12 and <code>g++</code>. The project is in the spirit of <a href="https://github.com/wenhaochai/rtx-h100">rtx-h100</a>, which runs ray tracing on a card with no RT cores: this one goes looking for hardware the card does have and nobody uses.</p>
+
+<footer>
+All numbers measured on NVIDIA H100 80GB HBM3, driver 550.90.07, CUDA 12.4, host 2× Xeon Platinum 8481C. Raw files and reproduce commands are in the repository's <code>results/</code> and <code>docs/results.md</code>.<br>
+Video: Big Buck Bunny © Blender Foundation, CC BY 3.0. Photos: Megalith-10M (public-domain Flickr photographs). Molecules: PubChem. Text: MS MARCO; embeddings by Cohere (Apache 2.0) and ColBERTv2. Music: original, synthesised in code.
+</footer>
+</div>
+
+<script>
+(function(){
+  var vids=[].slice.call(document.querySelectorAll("video"));
+  var still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(still||!("IntersectionObserver" in window))return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(e.isIntersecting){var p=e.target.play();if(p&&p.catch)p.catch(function(){})}else e.target.pause()})},{threshold:.35});
+  vids.forEach(function(v){io.observe(v)});
+})();
+</script>
+</body></html>
