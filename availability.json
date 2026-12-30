@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "timezone": "America/Los_Angeles",
-  "query_started_at": "2026-12-30T08:00:24-08:00",
-  "generated_at": "2026-12-30T08:00:42-08:00",
+  "query_started_at": "2026-12-30T13:26:50-08:00",
+  "generated_at": "2026-12-30T13:27:15-08:00",
   "booking_url": "https://ca-berkeley.civicrec.com/CA/berkeley-ca/catalog/index/50900cc08e08223966673cbdc0c1b7e3?filter=c2VhcmNoPVRlbm5pcyUyMGNvdXJ0JnJlbnRhbCU1QmZyb20lNUQ9JnJlbnRhbCU1QnRvJTVEPQ==",
   "dates": {
     "2026-12-30": {
